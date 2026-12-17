@@ -141,8 +141,9 @@ footer p{max-width:none}
 <legend>Capture device</legend>
 <label for="dev">Device</label>
 <select id="dev">
-<option value="cx">CX card (CXADC, 8-bit)</option>
-<option value="misrc">MISRC / hsdaoh, 2 Vpp range (12-bit)</option>
+<option value="cx">CX Card (CXADC, 8-bit)</option>
+<option value="misrc">MISRC, 2 Vpp range (12-bit)</option>
+<option value="hsdaoh">HSDAOH (AD9226 boards, 12-bit)</option>
 <option value="ddd">Domesday Duplicator (10-bit, 50 Ω)</option>
 <option value="custom">Custom</option>
 </select>
@@ -245,7 +246,7 @@ footer p{max-width:none}
 <li><b>Bandwidth.</b> The upper −3 dB figure is interpolated from the upstream gain table and covers the amp IC only. The lower figure is the higher of the two high-pass corners, Rin with C12 (47 µF) and the output with C13 (47 µF).</li>
 <li><b>Measuring Vpp.</b> Use a scope in AC coupling with a high-impedance probe on the tap. Play your weakest and hottest tapes, ideally SP colour bars with a 1 kHz HiFi tone. The more tapes you measure, the better: a tape hotter than any you measured uses up the headroom shown for each path.</li>
 </ol>
-<p class="hint">Sources: <a href="https://gitlab.com/wolfre/vhs-rf-amp-ada4857">vhs-rf-amp-ada4857 README, schematic and BOM (rev A)</a>; the CX 1.5 Vpp target from <a href="https://gitlab.com/wolfre/cx25800-11z-cxadc-rework-measurements">wolfre's CX25800 measurements</a>; the 1.2 Vpp MISRC target and 1.8 Vpp CX limit from the VHS-Decode wiki <a href="https://github.com/oyvindln/vhs-decode/wiki/Amplifier-Setup-Guide">Amplifier Setup Guide</a>; the MISRC 2 Vpp range from the MISRC user guide.</p>
+<p class="hint">Sources: <a href="https://gitlab.com/wolfre/vhs-rf-amp-ada4857">vhs-rf-amp-ada4857 README, schematic and BOM (rev A)</a>; the CX 1.5 Vpp target from <a href="https://gitlab.com/wolfre/cx25800-11z-cxadc-rework-measurements">wolfre's CX25800 measurements</a>; the 1.2 Vpp MISRC and HSDAOH target and the 1.8 Vpp CX limit from the VHS-Decode wiki <a href="https://github.com/oyvindln/vhs-decode/wiki/Amplifier-Setup-Guide">Amplifier Setup Guide</a>; the MISRC 2 Vpp range from the MISRC user guide.</p>
 </div></section>
 <section class="band" id="order" style="padding-top:0"><div class="wrap card">
 <h2>Order an Amplifier</h2>
@@ -263,8 +264,9 @@ footer p{max-width:none}
 {
 const $=id=>document.getElementById(id);
 const DEV={
- cx:{t:1.5,m:1.8,rs:75,rl:75,fs:0,note:"Target from Rene Wolf's CX25800 measurements. The 1.8 Vpp limit is the wiki's upper level for CX cards."},
- misrc:{t:1.2,m:1.8,rs:75,rl:75,fs:2,bits:12,note:"Set DIP 5 to the 2 Vpp range, the input to 75 Ω and the gain DIPs to 0 dB. 1.2 Vpp is the wiki target; the 1.8 Vpp limit stays 10% under the 2 Vpp clip."},
+ cx:{t:1.5,m:1.8,rs:75,rl:75,fs:0,note:"Target from Rene Wolf's CX25800 measurements. The 1.8 Vpp limit is the wiki's upper level for CX Cards."},
+ misrc:{t:1.2,m:1.6,rs:75,rl:75,fs:2,bits:12,note:"Set DIP 5 to the 2 Vpp range, the input to 75 Ω and the gain DIPs to 0 dB. Aim for 1.2–1.6 Vpp: the calculator targets 1.2 Vpp and keeps the hottest tape under 1.6 Vpp."},
+ hsdaoh:{t:1.2,m:1.6,rs:75,rl:75,fs:0,note:"Tang Nano 20K or RP2350 builds with AD9226 12-bit boards. 1.2 Vpp is the wiki target for HSDAOH devices, and the 1.6 Vpp limit matches MISRC. The AD9226 boards don't document their full-scale range or input impedance, so check yours and change the limit or device input if needed."},
  ddd:{t:1.5,m:1.8,rs:50,rl:50,fs:0,note:"The DdD expects a 50 Ω source: fit 50 Ω at R15/R25, or 150 Ω in parallel with the stock 75 Ω. Its gain jumpers can trim the rest."},
  custom:{note:"Enter your own target and limit, as measured at the device input."}
 };
@@ -396,7 +398,7 @@ ${bar(d,P)}
  return o;
 };
 
-const devName=P=>({cx:"CX card",misrc:"MISRC 2 Vpp",ddd:"DdD",custom:"custom"}[P.dev]||"custom");
+const devName=P=>({cx:"CX Card",misrc:"MISRC 2 Vpp",hsdaoh:"HSDAOH",ddd:"DdD",custom:"custom"}[P.dev]||"custom");
 const csvq=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 
 const outputs=(A,B,P)=>{
@@ -436,7 +438,7 @@ const outputs=(A,B,P)=>{
 
 const LEVELS=[0.08,0.10,0.12,0.15,0.18,0.22,0.27,0.33,0.39,0.47,0.56,0.68,0.82,1.0,1.2,1.5,1.8,2.2];
 const matrix=P=>{
- const cols=[["CX card",DEV.cx],["MISRC 2 Vpp",DEV.misrc]];
+ const cols=[["CX Card",DEV.cx],["MISRC 2 Vpp",DEV.misrc],["HSDAOH",DEV.hsdaoh]];
  const head=`<thead><tr><th>Hottest tape up to</th>${cols.map(([n,d])=>`<th>${n}, target ${fV(d.t)} Vpp</th>`).join("")}</tr></thead>`;
  const md=[`| Hottest tape up to | ${cols.map(([n,d])=>`${n}, target ${fV(d.t)} Vpp`).join(" | ")} |`,`|---|${cols.map(()=>"---").join("|")}|`];
  const csv=["hottest_vpp,"+cols.map(([n])=>{const k=n.toLowerCase().replace(/\W+/g,"_");return `${k}_rin_ohm,${k}_gain,${k}_out_vpp`}).join(",")];
@@ -484,6 +486,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy
 
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 write(saved&&typeof saved==="object"?saved:EX);
+{const d=DEV[$("dev").value];if(d&&d.t){$("tgt").value=d.t;$("mx").value=d.m;$("rl").value=d.rl}}
 if(saved&&saved.deck!==EX.deck)$("exline").hidden=true;
 run();
 window.ada4857={design,term,nearest,vals,num,ohm,bwUp,fLow};

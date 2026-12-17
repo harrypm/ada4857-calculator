@@ -8,9 +8,9 @@ You measure the peak-to-peak voltage (Vpp) at each RF tap while playing your wea
 
 - R11/R12 and R21/R22 (input termination)
 - R13/R23 with R14/R24 (gain), plus one resistor step either side
-- the level that will reach your capture device (CX card, MISRC / hsdaoh, Domesday Duplicator or custom), and how much headroom is left for tapes hotter than the ones you measured
+- the level that will reach your capture device (CX Card, MISRC, HSDAOH, Domesday Duplicator or custom), and how much headroom is left for tapes hotter than the ones you measured
 - a one-line order code, a Markdown table for the wiki or your notes, and CSV rows for a spreadsheet
-- a selection matrix: hottest-tape level → R13/R23 for a CX card or MISRC
+- a selection matrix: hottest-tape level → R13/R23 for a CX Card, MISRC or HSDAOH
 
 To buy a board, use the page's Order an Amplifier section: the [Ko-fi store](https://ko-fi.com/s/757bc4adbd) for one or a few, or [PCBWay](https://www.pcbway.com/project/shareproject/ADA4857_Amplifyer_08b179d9.html) for 5–10.
 
@@ -29,7 +29,7 @@ These all come from the amplifier's own README, schematic and BOM (rev A):
 
 The gain picked is the largest one your resistor series (E12, E24 or E96) can make without going past the design gain. The design gain puts the hottest tape (Headroom mode) or the middle of your tape range (Balanced mode) on the target level. It is always capped so the hottest tape stays under the do-not-exceed level and the op-amp stays under 6 Vpp.
 
-Device presets: CX card 1.5 Vpp target ([wolfre's CX25800 measurements](https://gitlab.com/wolfre/cx25800-11z-cxadc-rework-measurements)) with 1.8 Vpp upper level (wiki); MISRC / hsdaoh 1.2 Vpp target (wiki) on the 2 Vpp range, limited to 1.8 Vpp; Domesday Duplicator like the CX card but 50 Ω. Every value can be edited.
+Device presets: CX Card 1.5 Vpp target ([wolfre's CX25800 measurements](https://gitlab.com/wolfre/cx25800-11z-cxadc-rework-measurements)) with 1.8 Vpp upper level (wiki); MISRC 1.2–1.6 Vpp (1.2 Vpp target, 1.6 Vpp limit) on the 2 Vpp range; HSDAOH (Tang Nano 20K or RP2350 with AD9226 boards) the same 1.2–1.6 Vpp, with no full-scale figure since the AD9226 boards don't document theirs; Domesday Duplicator like the CX Card but 50 Ω. Every value can be edited.
 
 Bandwidth figures are interpolated from the upstream gain table and cover the amp IC only.
 
