@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADA4857 amp calculator</title>
+<meta name="claude:search" content="A calculator for configuring the dual channel ADA4857 RF amplifier board used for VHS and tape RF capture. Enter the lowest and highest peak-to-peak voltages measured at the video and HiFi tap points, plus the termination knee, and it picks the input, gain and feedback resistors, shows the level that reaches the capture card on a bar, and draws the amp path with the chosen values. It exports an order code, Markdown notes and CSV rows, and builds a selection matrix of resistor values by signal level.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--panel:light-dark(#fff7f4,#261d19);--ink:light-dark(#1a1817,#f4ebe6);--soft:light-dark(#5a4f4b,#bfb0a9);
+--rule:light-dark(#1a1817,#f4ebe6);--line:light-dark(#e7c2b8,#45352f);
+--teal:light-dark(#0d7680,#5cbcc5);--claret:light-dark(#990f3d,#ec6d93);--band:light-dark(#0d7680,#0e4a50);--bandink:#f7fbfb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 10px}
+h2{font-weight:800;font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 6px}
+h3{font-weight:800;font-size:20px;line-height:1.2;margin:0}
+p{margin:0 0 10px;max-width:70ch}
+a{color:var(--teal)}
+.lede{color:var(--soft);font-size:17px}
+header.band{padding-bottom:8px}
+.links{display:flex;gap:18px;flex-wrap:wrap;font-weight:600;font-size:15px;margin-top:8px}
+.grid{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);padding:18px 18px 8px;border-top:4px solid var(--rule)}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:800;font-size:17px;padding:0;margin-bottom:6px}
+label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:8px 0 3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:9px 10px;min-height:44px}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hint{font-size:13px;color:var(--soft);margin:4px 0 0}
+.pa legend{color:var(--teal)}.pb legend{color:var(--claret)}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border-radius:4px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.ex{font-size:13px;color:var(--soft);margin:0 0 12px}
+.path{border-top:4px solid var(--rule);padding-top:12px;margin-bottom:28px}
+.path.a{--c:var(--teal)}.path.b{--c:var(--claret)}
+.path h3{color:var(--c)}
+.sub{color:var(--soft);font-size:15px;margin:2px 0 10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 18px;margin:6px 0 10px}
+.fig b{display:block;font-size:clamp(26px,3vw,36px);font-weight:800;line-height:1.05;color:var(--c)}
+.fig span{font-size:14px;color:var(--soft)}
+.scroll{overflow-x:auto}
+svg.sch{display:block;width:100%;min-width:560px;height:auto}
+svg.sch text{font:13px "Libre Franklin",system-ui,sans-serif;fill:var(--ink)}
+svg.sch .v{font-weight:800;fill:var(--c)}
+svg.sch .w{stroke:var(--ink);stroke-width:2;fill:none}
+svg.sch .p{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+svg.sch .k{fill:var(--c);stroke:var(--c);stroke-width:2}
+.lv{margin:14px 0 6px}
+.lvtop,.lvbot{position:relative;height:20px;font-size:13px;color:var(--soft)}
+.lvtop span,.lvbot span{position:absolute;white-space:nowrap}
+.lvtop .t{transform:translateX(-100%);padding-right:5px}
+.lvtop .m{padding-left:5px}
+.lvbot span{transform:translateX(-50%);color:var(--ink);font-weight:600}
+.track{position:relative;height:26px;background:var(--panel);border:1px solid var(--line)}
+.track i{position:absolute;top:0;bottom:0}
+.track .spread{background:var(--c);opacity:.85}
+.track .over{right:0;background:repeating-linear-gradient(135deg,var(--claret) 0 2px,transparent 2px 7px);opacity:.55}
+.track .tick{width:2px;background:var(--ink);top:-5px;bottom:-5px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+tr.on td{font-weight:800}
+tr.on td:first-child{color:var(--c)}
+.bad{color:var(--claret);font-weight:600}
+ul.notes{margin:10px 0 0;padding-left:20px}
+ul.notes li{margin:4px 0;max-width:75ch}
+ul.notes li.warn{color:var(--claret)}
+.ex-band{background:var(--band);color:var(--bandink)}
+.ex-band h2,.ex-band h3{color:var(--bandink)}
+.ex-band p,.ex-band .hint{color:#d6ecee}
+.ex-band button{border-color:var(--bandink);color:var(--bandink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px;margin-top:14px}
+.out{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+pre{margin:0;background:rgba(0,0,0,.22);color:var(--bandink);padding:12px;border-radius:4px;font:13.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto}
+.mx td,.mx th{white-space:nowrap}
+.mx td small{display:block;color:var(--soft);font-size:13px}
+.mx .k{color:var(--teal);font-weight:800}
+.how{background:var(--panel)}
+.how ol{padding-left:20px;max-width:78ch}.how li{margin:6px 0}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+footer{padding:18px max(5vw,16px);font-size:13px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>ADA4857 amp calculator</h1>
+<p class="lede">Enter the Vpp range you measured at each tap across several tapes, and the termination knee if you have it. You get the R11–R14 values for Rene Wolf's <a href="https://gitlab.com/wolfre/vhs-rf-amp-ada4857">vhs-rf-amp-ada4857</a> board, the level that will reach your capture device, and notes ready to paste.</p>
+<nav class="links scroll"><a href="#calc">Calculator</a><a href="#export">Order code &amp; notes</a><a href="#matrix">Selection matrix</a><a href="#how">How it works</a></nav>
+</div></header>
+
+<main class="band" id="calc" style="padding-top:12px"><div class="wrap grid">
+<form id="f" autocomplete="off">
+<p class="ex" id="exline">Example values: JVC HR-S7900U levels across a variety of tapes (knee not measured yet).</p>
+<div class="btns"><button type="button" id="bEx">Load example</button><button type="button" id="bClr">Clear</button><button type="button" id="bUndo" disabled>Undo</button></div>
+
+<fieldset>
+<legend>Capture device</legend>
+<label for="dev">Device</label>
+<select id="dev">
+<option value="cx">CX card (CXADC, 8-bit)</option>
+<option value="misrc">MISRC / hsdaoh, 2 Vpp range (12-bit)</option>
+<option value="ddd">Domesday Duplicator (10-bit, 50 Ω)</option>
+<option value="custom">Custom</option>
+</select>
+<div class="row">
+<div><label for="tgt">Target, Vpp</label><input id="tgt" inputmode="decimal"></div>
+<div><label for="mx">Do not exceed, Vpp</label><input id="mx" inputmode="decimal"></div>
+</div>
+<div class="row">
+<div><label for="rs">R15/R25 series, Ω</label><select id="rs"><option value="75">75 (stock)</option><option value="50">50</option></select></div>
+<div><label for="rl">Device input, Ω</label><select id="rl"><option value="75">75</option><option value="50">50</option></select></div>
+</div>
+<p class="hint" id="devnote"></p>
+</fieldset>
+
+<fieldset>
+<legend>Gain parts</legend>
+<div class="row">
+<div><label for="rf">R14/R24 (Rf), Ω</label><select id="rf"><option>470</option><option selected>560</option><option>680</option><option>1000</option></select></div>
+<div><label for="ser">R13/R23 from</label><select id="ser"><option value="E12">E12 kit</option><option value="E24" selected>E24 kit</option><option value="E96">E96 (1%) book</option></select></div>
+</div>
+<label for="mode">Gain choice</label>
+<select id="mode">
+<option value="headroom">Headroom: hottest tape at target</option>
+<option value="balanced">Balanced: middle of spread at target</option>
+</select>
+<p class="hint">Headroom follows the build guide ("in doubt, the next lower gain"). Balanced lifts weak tapes but never lets the hottest pass the limit.</p>
+</fieldset>
+
+<fieldset class="pa">
+<legend>Path A</legend>
+<label for="aRole">Signal</label>
+<select id="aRole"><option>Video RF</option><option>HiFi RF</option><option>Y RF</option><option>C RF</option><option>Other RF</option><option>Not used</option></select>
+<div class="row">
+<div><label for="aMin">Lowest tape, Vpp</label><input id="aMin" inputmode="decimal"></div>
+<div><label for="aMax">Hottest tape, Vpp</label><input id="aMax" inputmode="decimal"></div>
+</div>
+<div class="row">
+<div><label for="aKnee">Knee (pot), Ω</label><input id="aKnee" placeholder="e.g. 1.5k"></div>
+<div><label for="aSm">Manual's series R, Ω</label><input id="aSm" placeholder="if no knee"></div>
+</div>
+<label for="aTap">Tap point</label><input id="aTap" placeholder="e.g. TP3001 ENV">
+</fieldset>
+
+<fieldset class="pb">
+<legend>Path B</legend>
+<label for="bRole">Signal</label>
+<select id="bRole"><option>Video RF</option><option selected>HiFi RF</option><option>Y RF</option><option>C RF</option><option>Other RF</option><option>Not used</option></select>
+<div class="row">
+<div><label for="bMin">Lowest tape, Vpp</label><input id="bMin" inputmode="decimal"></div>
+<div><label for="bMax">Hottest tape, Vpp</label><input id="bMax" inputmode="decimal"></div>
+</div>
+<div class="row">
+<div><label for="bKnee">Knee (pot), Ω</label><input id="bKnee" placeholder="e.g. 2k"></div>
+<div><label for="bSm">Manual's series R, Ω</label><input id="bSm" placeholder="if no knee"></div>
+</div>
+<label for="bTap">Tap point</label><input id="bTap" placeholder="e.g. TP4502 HiFi">
+</fieldset>
+
+<fieldset>
+<legend>For notes and orders</legend>
+<label for="deck">Deck model</label><input id="deck">
+<div class="row">
+<div><label for="fmt">Format</label><input id="fmt" placeholder="VHS, S-VHS, Hi8"></div>
+<div><label for="sys">System</label><select id="sys"><option></option><option>PAL</option><option>NTSC</option><option>PAL/NTSC</option><option>SECAM</option></select></div>
+</div>
+<label for="note">Notes</label><textarea id="note" placeholder="Power rail, tapes used, anything odd"></textarea>
+<p class="hint">MV is accepted: 510 or 510m becomes 0.51 Vpp. Resistors take 39k, 4k7, 1.2M.</p>
+</fieldset>
+</form>
+
+<section id="res" aria-live="polite"></section>
+</div></main>
+
+<section class="band ex-band" id="export"><div class="wrap">
+<h2>Order code and notes</h2>
+<p>The order code is one line for an order note or a selection matrix. The Markdown follows the reference-installation tables in the build guide, and CSV gives one row per path for a spreadsheet.</p>
+<div class="cols">
+<div><div class="out"><h3>Order code</h3><button type="button" data-copy="oCode">Copy</button></div><pre id="oCode"></pre>
+<div class="out" style="margin-top:18px"><h3>CSV rows</h3><button type="button" data-copy="oCsv">Copy</button></div><pre id="oCsv"></pre></div>
+<div><div class="out"><h3>Markdown for the wiki or notes</h3><button type="button" data-copy="oMd">Copy</button></div><pre id="oMd"></pre></div>
+</div>
+</div></section>
+
+<section class="band" id="matrix"><div class="wrap">
+<h2>Selection matrix</h2>
+<p>Find the hottest tape you measured, then read across for the R13/R23 value. Each row is worked out for the top of its level, so anything at or below that level stays at or under the target. It uses your Rf, resistor series and output termination from above.</p>
+<div class="btns"><button type="button" data-copy="mxMd">Copy as Markdown</button><button type="button" data-copy="mxCsv">Copy as CSV</button></div>
+<div class="scroll"><table class="mx" id="mxT"></table></div>
+<pre id="mxMd" hidden></pre><pre id="mxCsv" hidden></pre>
+<p class="hint" style="margin-top:10px">Gains in red are past the 15.4× upper end of the upstream table (about 25 MHz bandwidth). For signals that low, a tap closer to the head amp is the better fix. Domesday Duplicator: use the CX column (the wiki says CX-aimed configs work on the DdD) and fit 50 Ω at R15/R25.</p>
+</div></section>
+
+<section class="band how" id="how"><div class="wrap">
+<h2>How the numbers are worked out</h2>
+<ol>
+<li><b>Input termination.</b> R11 and R12 are a 1:1 divider that biases the op-amp input to the 5 V mid-rail, so the tap sees R11 ∥ R12 = R/2. The build guide's rule is to find the knee (the resistance where the signal just starts to drop) and fit <code>20 × knee</code> in both R11 and R12. That puts 10 × knee on the deck. The value is rounded to the nearest part in your kit. With only a service-manual series resistor, 10–20 × that value is a starting point, not a final value.</li>
+<li><b>Gain.</b> The ADA4857 is non-inverting: <code>G = 1 + Rf / Rin</code> (R14/R13 on path A, R24/R23 on path B). If R13 is left off, the amp is a unity-gain buffer.</li>
+<li><b>Transmission line.</b> R15/R25 and the device input form a divider, <code>k = R_load / (R_series + R_load)</code>. That's ½ when both are 75 Ω, which is where the guide's "2× for the transmission line" comes from. The level at the device is <code>Vpp_tap × G × k</code>.</li>
+<li><b>Choosing R13.</b> The design gain is <code>target / (k × V_ref)</code>. V_ref is the hottest tape (Headroom) or √(lowest × hottest) (Balanced). It's capped so the hottest tape stays under the do-not-exceed level and the op-amp output stays under 6 Vpp (10 V supply, ADA4857 datasheet Fig. 33). The largest gain from your resistor series that doesn't pass the design gain is used, and the steps either side are listed for fine tuning.</li>
+<li><b>Bandwidth.</b> The upper −3 dB figure is interpolated from the upstream gain table (amp IC only). The lower one is the larger of the Rin + C12 (47 µF) and output + C13 (47 µF) high-pass corners.</li>
+<li><b>Measuring Vpp.</b> Use a scope in AC coupling with a high-impedance probe at the tap. Play your weakest and hottest tapes, ideally SP colour bars with a 1 kHz HiFi tone. More tapes give a better range: anything hotter than you measured eats into the headroom shown on each path.</li>
+</ol>
+<p class="hint">Sources: <a href="https://gitlab.com/wolfre/vhs-rf-amp-ada4857">vhs-rf-amp-ada4857 README, schematic and BOM (rev A)</a>; CX 1.5 Vpp from <a href="https://gitlab.com/wolfre/cx25800-11z-cxadc-rework-measurements">wolfre's CX25800 measurements</a>; 1.2 Vpp MISRC target and the 1.8 Vpp CX upper level from the VHS-Decode wiki <a href="https://github.com/oyvindln/vhs-decode/wiki/Amplifier-Setup-Guide">Amplifier Setup Guide</a>; MISRC 2 Vpp range from the MISRC user guide.</p>
+</div></section>
+<footer>Every deck differs, even two of the same model. Confirm the final values on a scope and with a test decode. Source and issues: <a href="https://github.com/harrypm/ada4857-calculator">github.com/harrypm/ada4857-calculator</a> (GPL-3.0).</footer>
+
+<script>
+"use strict";
+{
+const $=id=>document.getElementById(id);
+const DEV={
+ cx:{t:1.5,m:1.8,rs:75,rl:75,fs:0,note:"1.5 Vpp from Rene Wolf's CX25800 measurements; 1.8 Vpp is the wiki's upper level for CX cards."},
+ misrc:{t:1.2,m:1.8,rs:75,rl:75,fs:2,bits:12,note:"Set DIP 5 to the 2 Vpp range and the input to 75 Ω, with the MISRC gain DIPs at 0 dB. 1.2 Vpp is the wiki target; 1.8 Vpp keeps 10% below the 2 Vpp clip."},
+ ddd:{t:1.5,m:1.8,rs:50,rl:50,fs:0,note:"The DdD expects a 50 Ω source, so fit 50 Ω at R15/R25 (or 150 Ω in parallel with the stock 75 Ω). Its own gain jumpers can trim the rest."},
+ custom:{note:"Set your own target and do-not-exceed level at the device input."}
+};
+const EX={dev:"cx",tgt:"1.5",mx:"1.8",rs:"75",rl:"75",rf:"560",ser:"E24",mode:"headroom",aRole:"Video RF",aMin:"0.18",aMax:"0.51",aKnee:"",aSm:"",aTap:"",bRole:"HiFi RF",bMin:"0.21",bMax:"1.0",bKnee:"",bSm:"",bTap:"",deck:"JVC HR-S7900U",fmt:"S-VHS",sys:"",note:"Levels across a variety of tapes."};
+const IDS=Object.keys(EX);
+const BASE={E12:[10,12,15,18,22,27,33,39,47,56,68,82].map(x=>x/10),
+ E24:[10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91].map(x=>x/10),
+ E96:[100,102,105,107,110,113,115,118,121,124,127,130,133,137,140,143,147,150,154,158,162,165,169,174,178,182,187,191,196,200,205,210,215,221,226,232,237,243,249,255,261,267,274,280,287,294,301,309,316,324,332,340,348,357,365,374,383,392,402,412,422,432,442,453,464,475,487,499,511,523,536,549,562,576,590,604,619,634,649,665,681,698,715,732,750,768,787,806,825,845,866,887,909,931,953,976].map(x=>x/100)};
+const BW=[[1.6,500],[2,350],[3,180],[4.1,120],[4.7,95],[5.6,75],[6.6,60],[7.8,55],[9.2,45],[11,35],[12.9,30],[15.4,25]];
+const SWING=6, C_DC=47e-6, GMAX=15.4;
+const KEY="ada4857calc.v1";
+const undoStack=[];
+
+const vals=ser=>{const o=[];for(let d=0;d<=6;d++)for(const b of BASE[ser])o.push(+(b*10**d).toPrecision(4));return o};
+const nearest=(r,ser)=>vals(ser).reduce((a,v)=>Math.abs(Math.log(v/r))<Math.abs(Math.log(a/r))?v:a,1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=s=>{s=String(s||"").trim().toLowerCase().replace(/\s|vpp|v$/g,"");if(!s)return NaN;let m=1;if(/mv?$/.test(s)){m=.001;s=s.replace(/mv?$/,"")}const v=parseFloat(s);if(!isFinite(v))return NaN;if(m===1&&v>=10)return v/1000;return v*m};
+const ohm=s=>{s=String(s||"").trim().toLowerCase().replace(/\s|ω|ohms?|r$/g,"");if(!s)return NaN;const m=s.match(/^(\d*\.?\d*)([kmr]?)(\d*)$/);if(!m||(!m[1]&&!m[3]))return NaN;const mul={k:1e3,m:1e6,r:1,"":1}[m[2]];const v=parseFloat(m[1]+(m[3]?"."+m[3]:""));return isFinite(v)?v*mul:NaN};
+const fR=r=>r==null?"not fitted":r>=1e6?+(r/1e6).toPrecision(3)+" MΩ":r>=1e3?+(r/1e3).toPrecision(3)+" kΩ":+r.toPrecision(3)+" Ω";
+const sR=r=>r==null?"open":r>=1e6?+(r/1e6).toPrecision(3)+"M":r>=1e3?+(r/1e3).toPrecision(3)+"k":String(+r.toPrecision(3));
+const fV=v=>(v<0.1?v.toFixed(3):v.toFixed(2));
+const fG=g=>g.toFixed(2);
+const dB=x=>20*Math.log10(x);
+const bwUp=g=>{if(g<BW[0][0])return null;const L=BW.length-1;if(g>=BW[L][0])return BW[L][0]*BW[L][1]/g;for(let i=0;i<L;i++){const[a,fa]=BW[i],[b,fb]=BW[i+1];if(g<=b){const t=Math.log(g/a)/Math.log(b/a);return Math.exp(Math.log(fa)+t*Math.log(fb/fa))}}return null};
+const fLow=(rin,rs,rl)=>Math.max(rin?1/(2*Math.PI*rin*C_DC):0,1/(2*Math.PI*(rs+rl)*C_DC));
+
+const cands=(rf,ser)=>{const c=[{rin:null,g:1}];for(const v of vals(ser))if(v>=22&&v<=10000)c.push({rin:v,g:1+rf/v});return c.sort((a,b)=>a.g-b.g)};
+const design=(lo,hi,P)=>{
+ const k=P.rl/(P.rs+P.rl);
+ const gCap=Math.min(P.m/(k*hi),SWING/hi);
+ const ref=P.mode==="balanced"?Math.sqrt(lo*hi):hi;
+ const gWant=P.t/(k*ref), gD=Math.min(gWant,gCap);
+ const C=cands(P.rf,P.ser);
+ let i=0;for(let j=0;j<C.length;j++)if(C[j].g<=gD*(1+1e-9))i=j;
+ const row=j=>{const c=C[j];return{...c,omin:lo*c.g*k,omax:hi*c.g*k,sw:hi*c.g,on:j===i}};
+ const rows=[i-1,i,i+1].filter(j=>j>=0&&j<C.length).map(row);
+ return{k,gCap,gWant,gD,sel:row(i),rows,unity:gD<1};
+};
+const term=(knee,sm,ser)=>{
+ if(knee>0){const r=nearest(knee*20,ser);return{r,z:r/2,how:"knee",exact:knee*20}}
+ if(sm>0){const lo=nearest(sm*10,ser),hi=nearest(sm*20,ser);return{r:hi,lo,z:hi/2,how:"manual"}}
+ return{r:null,how:"none"};
+};
+
+const read=()=>{const o={};for(const id of IDS)o[id]=$(id).value;return o};
+const write=o=>{for(const id of IDS)if(id in o&&$(id))$(id).value=o[id]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(read()))}catch(e){}};
+const params=()=>({t:num($("tgt").value),m:num($("mx").value),rs:+$("rs").value,rl:+$("rl").value,rf:+$("rf").value,ser:$("ser").value,mode:$("mode").value,dev:$("dev").value});
+
+const sch=(d,T,role,P)=>{
+ const r11=T.r?sR(T.r):"?",r13=sR(d.sel.rin),g=fG(d.sel.g);
+ return `<div class="scroll"><svg class="sch" viewBox="0 0 680 262" role="img" aria-label="Amp path schematic: R11 and R12 ${esc(r11)}, R13 ${esc(r13)}, R14 ${P.rf} ohms, gain ${g}">
+<text x="6" y="86">${esc(role)}</text><text x="6" y="104">from tap</text>
+<path class="w" d="M70 90H95M103 90H170M95 76V104M103 76V104"/><text x="78" y="68">C11 10 µF</text>
+<path class="w" d="M170 90V72M170 32V16M150 16H196"/><rect class="p" x="163" y="32" width="14" height="40"/><text x="200" y="20">+10 V</text>
+<text x="184" y="48">R11</text><text class="v" x="184" y="64">${esc(r11)}</text>
+<path class="w" d="M170 90V114M170 154V184M158 184H182M162 190H178M166 196H174"/><rect class="p" x="163" y="114" width="14" height="40"/>
+<text x="184" y="130">R12</text><text class="v" x="184" y="146">${esc(r11)}</text>
+<circle class="k" cx="170" cy="90" r="3.5"/>
+<path class="w" d="M170 90H272M272 130H240V180"/><path class="p" d="M272 64V156L362 110Z"/><text x="279" y="95">+</text><text x="279" y="135">−</text>
+<text x="290" y="114" style="font-size:12px">ADA4857</text><text class="v" x="276" y="52">× ${g}</text>
+<path class="w" d="M240 180H290M340 180H402V110"/><rect class="p" x="290" y="173" width="50" height="14"/><text x="292" y="166">R14 ${P.rf} Ω</text>
+<path class="w" d="M240 180V192M240 228V234M228 234H252M228 241H252M240 241V248M228 248H252M232 253H248M236 258H244"/><rect class="p" x="233" y="192" width="14" height="36"/>
+<text x="256" y="208">R13</text><text class="v" x="256" y="224">${esc(r13)}</text><text x="256" y="244">C12 47 µF</text>
+<circle class="k" cx="240" cy="180" r="3.5"/><circle class="k" cx="402" cy="110" r="3.5"/>
+<path class="w" d="M362 110H442M450 110H470M514 110H600V124M600 164V184M588 184H612M592 190H608M596 196H604M442 98V122M450 98V122"/><text x="414" y="142">C13 47 µF</text>
+<rect class="p" x="470" y="103" width="44" height="14"/><text x="472" y="96">R15 ${P.rs} Ω</text>
+<rect class="p" x="593" y="124" width="14" height="40"/><text x="614" y="140">${P.rl} Ω</text><text x="614" y="156">input</text><text x="560" y="216">capture device</text>
+<text class="v" x="524" y="140">${esc(fV(d.sel.omax))}</text><text x="524" y="156">Vpp max</text>
+</svg></div>`;
+};
+
+const bar=(d,P)=>{
+ const S=Math.max(P.m*1.3,d.sel.omax*1.06,P.t*1.4);
+ const x=v=>Math.min(100,v/S*100);
+ const lo=d.sel.omin,hi=d.sel.omax;
+ const mid=Math.min(85,Math.max(15,(x(lo)+x(hi))/2));
+ return `<div class="lv">
+<div class="lvtop"><span class="t" style="left:${x(P.t).toFixed(2)}%">target ${fV(P.t)}</span><span class="m" style="left:${x(P.m).toFixed(2)}%">limit ${fV(P.m)}</span></div>
+<div class="track"><i class="over" style="left:${x(P.m).toFixed(2)}%"></i><i class="spread" style="left:${x(lo).toFixed(2)}%;width:${(x(hi)-x(lo)).toFixed(2)}%"></i><i class="tick" style="left:${x(P.t).toFixed(2)}%"></i></div>
+<div class="lvbot"><span style="left:${mid.toFixed(2)}%">${fV(lo)} – ${fV(hi)} Vpp at device</span></div>
+</div><p class="hint">The bar shows your tape range as it lands at the capture device. The hatched area is above the do-not-exceed level.</p>`;
+};
+
+const path=(tag,P)=>{
+ const role=$(tag+"Role").value;
+ const o={tag,role,ok:false,tap:$(tag+"Tap").value.trim()};
+ const n=tag==="a"?["R11","R12","R13","R14"]:["R21","R22","R23","R24"];
+ if(role==="Not used"){o.html=`<div class="path ${tag}"><h3>Path ${tag.toUpperCase()} · not used</h3><p class="sub">Leave ${n[0]}–${n[3]} empty.</p></div>`;o.unused=true;return o}
+ let lo=num($(tag+"Min").value),hi=num($(tag+"Max").value);
+ if(!(hi>0)&&lo>0)hi=lo; if(!(lo>0)&&hi>0)lo=hi;
+ const knee=ohm($(tag+"Knee").value),sm=ohm($(tag+"Sm").value);
+ const T=term(knee,sm,P.ser);o.T=T;
+ const head=`<h3>Path ${tag.toUpperCase()} · ${esc(role)}</h3>`;
+ if(!(hi>0)||!(P.t>0)||!(P.m>0)){o.html=`<div class="path ${tag}">${head}<p class="sub">Enter the lowest and hottest Vpp you measured at this tap, and a target and limit for the device.</p></div>`;return o}
+ const notes=[];
+ if(lo>hi){[lo,hi]=[hi,lo];notes.push(["","Lowest and hottest were swapped."])}
+ const d=design(lo,hi,P);Object.assign(o,{ok:true,lo,hi,d});
+ const s=d.sel,spread=hi/lo;
+ let tTxt;
+ if(T.how==="knee"){tTxt=`${n[0]} and ${n[1]} = ${fR(T.r)} each (20 × the ${fR(knee)} knee = ${fR(T.exact)}), so the tap sees ${fR(T.z)}.`;if(T.r<1000)notes.push(["warn",`${fR(T.r)} is below the 1 kΩ floor in the build guide. Check the knee measurement.`])}
+ else if(T.how==="manual"){tTxt=`${n[0]} and ${n[1]}: start at ${fR(T.r)} each (range ${fR(T.lo)}–${fR(T.r)}, 10–20 × the manual's ${fR(sm)}), then confirm with the pot method.`}
+ else tTxt=`${n[0]} and ${n[1]}: not measured yet. Find the knee with a 10 kΩ pot (see the setup guide), or start at 20–40 kΩ each and step down until the waveform stops changing.`;
+ if(d.unity){const u=hi*d.k;notes.push([u>P.m?"warn":"",`Even unity gain (${n[2]} left off) gives ${fV(u)} Vpp for the hottest tape, ${u>P.m?"above the limit":"above the target"}. Turn the capture device's own gain down.`])}
+ if(s.g>GMAX)notes.push(["warn",`Gain ${fG(s.g)}× is past the upstream table (15.4× max, about 25 MHz). A tap closer to the head amp is the better fix for a signal this low.`]);
+ if(d.gWant>d.gCap&&!d.unity)notes.push(["",`The limit set this gain, not the target: at the target gain the hottest tape would pass ${fV(P.m)} Vpp.`]);
+ if(s.omin<P.t*0.25)notes.push(["",`The weakest tape reaches only ${Math.round(s.omin/P.t*100)}% of the target (×${spread.toFixed(1)}, ${dB(spread).toFixed(1)} dB spread). ${P.mode==="headroom"?"Balanced lifts it if the hottest tapes are rare.":"A spread this wide can't all sit at the target."}`]);
+ const room=P.m/s.omax;
+ notes.push(["",`Headroom: tapes up to ${fV(hi*room)} Vpp at the tap (${dB(room).toFixed(1)} dB hotter than your hottest) stay under the limit. The op-amp swings ${fV(s.sw)} of its ${SWING} Vpp.`]);
+ if(s.sw>SWING)notes.push(["warn",`The op-amp output would be ${fV(s.sw)} Vpp, past the ${SWING} Vpp it can swing on 10 V.`]);
+ const bu=bwUp(s.g);
+ notes.push(["",`Bandwidth estimate: ${bu==null?"≥ 500":Math.round(bu)} MHz upper (amp IC only), ${Math.round(fLow(s.rin,P.rs,P.rl))} Hz lower.`]);
+ const D=DEV[P.dev];
+ if(D&&D.fs&&D.bits){const b=x=>(D.bits+Math.log2(x/D.fs)).toFixed(1);notes.push(["",`About ${b(s.omin)} to ${b(s.omax)} of the ${D.bits} bits are in use, weakest to hottest tape.`])}
+ const steps=d.rows.map(r=>`<tr class="${r.on?"on":""}"><td>${r.on?"Use":r.g<s.g?"Step down":"Step up"}</td><td>${fR(r.rin)}</td><td>${fG(r.g)}×</td><td>${fV(r.omin)}–<span class="${r.omax>P.m?"bad":""}">${fV(r.omax)}</span></td><td>${Math.round(r.omax/P.m*100)}%</td></tr>`).join("");
+ o.html=`<div class="path ${tag}">${head}
+<p class="sub">Measured ${fV(lo)}–${fV(hi)} Vpp at the tap (×${spread.toFixed(1)}, ${dB(spread).toFixed(1)} dB spread)</p>
+<div class="figs"><div class="fig"><b>${fR(s.rin)}</b><span>${n[2]} (Rin)</span></div><div class="fig"><b>${fG(s.g)}×</b><span>gain, ${n[3]} = ${P.rf} Ω</span></div><div class="fig"><b>${T.r?fR(T.r):"measure"}</b><span>${n[0]} and ${n[1]}</span></div></div>
+${sch(d,T,role,P)}
+${bar(d,P)}
+<div class="scroll"><table class="stack"><thead><tr><th>Option</th><th>${n[2]}</th><th>Gain</th><th>At device, Vpp</th><th>Of limit</th></tr></thead><tbody>${steps}</tbody></table></div>
+<ul class="notes"><li>${tTxt}</li>${notes.map(([c,t])=>`<li class="${c}">${t}</li>`).join("")}</ul></div>`;
+ return o;
+};
+
+const devName=P=>({cx:"CX card",misrc:"MISRC 2 Vpp",ddd:"DdD",custom:"custom"}[P.dev]||"custom");
+const csvq=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+
+const outputs=(A,B,P)=>{
+ const deck=$("deck").value.trim(),fmt=$("fmt").value.trim(),sys=$("sys").value,note=$("note").value.trim();
+ const paths=[A,B];
+ const nm=o=>o.tag==="a"?["R11/R12","R14/R13"]:["R21/R22","R24/R23"];
+ const code=["ADA4857"+(deck?" "+deck:"")];
+ for(const o of paths){
+  const L=o.tag.toUpperCase();
+  if(o.unused){code.push(`${L} unused`);continue}
+  if(!o.ok){code.push(`${L} ${o.role}: levels needed`);continue}
+  code.push(`${L} ${o.role.replace(" RF","")}: 2x${o.T.r?sR(o.T.r):"?"} ${P.rf}/${sR(o.d.sel.rin)} G${fG(o.d.sel.g)}`);
+ }
+ code.push(`R15/R25 ${P.rs}R`,`${devName(P)} ${fV(P.t)}Vpp`);
+ $("oCode").textContent=code.join(" | ");
+ const md=[];
+ md.push(`**${deck||"Deck"}**${fmt||sys?` (${[fmt,sys].filter(Boolean).join(" ")})`:""} · ADA4857 for ${devName(P)}, target ${fV(P.t)} Vpp, R15/R25 ${P.rs} Ω`,"");
+ md.push("| Path | Signal | Measured at tap | Input termination | Gain (Rf / Rin) | At capture device | Tap point |","|---|---|---|---|---|---|---|");
+ for(const o of paths){
+  const [t1,t2]=nm(o),L=o.tag.toUpperCase();
+  if(o.unused){md.push(`| ${L} | not used | | | | | |`);continue}
+  if(!o.ok){md.push(`| ${L} | ${o.role} | levels needed | | | | ${o.tap} |`);continue}
+  const tt=o.T.how==="knee"?`${t1} 2x ${sR(o.T.r)}`:o.T.how==="manual"?`${t1} start 2x ${sR(o.T.r)} (unconfirmed)`:"measure knee";
+  md.push(`| ${L} | ${o.role} | ${fV(o.lo)}–${fV(o.hi)} Vpp | ${tt} | ${fG(o.d.sel.g)} (${t2} ${P.rf} / ${sR(o.d.sel.rin)}) | ${fV(o.d.sel.omin)}–${fV(o.d.sel.omax)} Vpp | ${o.tap} |`);
+ }
+ if(note)md.push("",note);
+ $("oMd").textContent=md.join("\n");
+ const hdr=["deck","format","system","path","signal","vpp_min","vpp_max","r_term_each_ohm","z_in_ohm","term_source","rf_ohm","rin_ohm","gain","out_min_vpp","out_max_vpp","r_series_ohm","load_ohm","device","target_vpp","limit_vpp","mode","tap_point","notes"];
+ const rows=[hdr.join(",")];
+ for(const o of paths){
+  if(o.unused)continue;
+  const s=o.ok?o.d.sel:null,T=o.T||{};
+  rows.push([deck,fmt,sys,o.tag.toUpperCase(),o.role,o.ok?fV(o.lo):"",o.ok?fV(o.hi):"",T.r||"",T.r?T.r/2:"",T.how||"",P.rf,s?(s.rin??"open"):"",s?fG(s.g):"",s?fV(s.omin):"",s?fV(s.omax):"",P.rs,P.rl,devName(P),fV(P.t),fV(P.m),P.mode,o.tap,note].map(csvq).join(","));
+ }
+ $("oCsv").textContent=rows.join("\n");
+};
+
+const LEVELS=[0.08,0.10,0.12,0.15,0.18,0.22,0.27,0.33,0.39,0.47,0.56,0.68,0.82,1.0,1.2,1.5,1.8,2.2];
+const matrix=P=>{
+ const cols=[["CX card",DEV.cx],["MISRC 2 Vpp",DEV.misrc]];
+ const head=`<thead><tr><th>Hottest tape up to</th>${cols.map(([n,d])=>`<th>${n} · target ${fV(d.t)}</th>`).join("")}</tr></thead>`;
+ const md=[`| Hottest tape up to | ${cols.map(([n,d])=>`${n}, target ${fV(d.t)} Vpp`).join(" | ")} |`,`|---|${cols.map(()=>"---").join("|")}|`];
+ const csv=["hottest_vpp,"+cols.map(([n])=>{const k=n.toLowerCase().replace(/\W+/g,"_");return `${k}_rin_ohm,${k}_gain,${k}_out_vpp`}).join(",")];
+ const body=LEVELS.map(v=>{
+  const cells=cols.map(([,d])=>design(v,v,{...P,t:d.t,m:d.m}).sel);
+  md.push(`| ${fV(v)} Vpp | ${cells.map(s=>`${sR(s.rin)} → ${fG(s.g)}× → ${fV(s.omax)} Vpp${s.g>GMAX?" (past 15.4× table)":""}`).join(" | ")} |`);
+  csv.push([fV(v),...cells.flatMap(s=>[s.rin??"open",fG(s.g),fV(s.omax)])].join(","));
+  return `<tr><td>${fV(v)} Vpp</td>${cells.map(s=>`<td><span class="k">${fR(s.rin)}</span> · <span class="${s.g>GMAX?"bad":""}">${fG(s.g)}×</span><small>${fV(s.omax)} Vpp at device${s.g>GMAX?", past the 15.4× table":""}</small></td>`).join("")}</tr>`;
+ }).join("");
+ $("mxT").innerHTML=head+"<tbody>"+body+"</tbody>";
+ $("mxMd").textContent=`ADA4857 R13/R23 selection, Rf ${P.rf} Ω, ${P.ser}, R15/R25 ${P.rs} Ω into ${P.rl} Ω\n\n`+md.join("\n");
+ $("mxCsv").textContent=csv.join("\n");
+};
+
+const run=()=>{
+ const P=params();
+ const D=DEV[P.dev];$("devnote").textContent=D?D.note:"";
+ const A=path("a",P),B=path("b",P);
+ $("res").innerHTML=A.html+B.html;
+ outputs(A,B,P);matrix(P);save();
+};
+const snap=()=>{undoStack.push(JSON.stringify(read()));if(undoStack.length>30)undoStack.shift();$("bUndo").disabled=false};
+
+$("dev").addEventListener("change",()=>{const d=DEV[$("dev").value];if(d&&d.t){$("tgt").value=d.t;$("mx").value=d.m;$("rs").value=d.rs;$("rl").value=d.rl}});
+for(const id of["tgt","mx","rl"])$(id).addEventListener("input",()=>{const d=DEV[$("dev").value];if(d&&d.t&&(num($("tgt").value)!==d.t||num($("mx").value)!==d.m||+$("rl").value!==d.rl))$("dev").value="custom"});
+let last=JSON.stringify(read());
+$("f").addEventListener("focusin",()=>{last=JSON.stringify(read())});
+$("f").addEventListener("change",()=>{const now=JSON.stringify(read());if(now!==last){undoStack.push(last);$("bUndo").disabled=false;last=now}run()});
+$("f").addEventListener("input",run);
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("bEx").addEventListener("click",()=>{snap();write(EX);$("exline").hidden=false;run()});
+$("bClr").addEventListener("click",()=>{snap();for(const id of["aMin","aMax","aKnee","aSm","aTap","bMin","bMax","bKnee","bSm","bTap","deck","fmt","note"])$(id).value="";$("sys").value="";$("exline").hidden=true;run()});
+$("bUndo").addEventListener("click",()=>{const s=undoStack.pop();if(s){write(JSON.parse(s));last=s;run()}$("bUndo").disabled=!undoStack.length});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=$(b.dataset.copy).textContent;const old=b.textContent;
+ try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(err){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();b.textContent=ok?"Copied":"Copy blocked"}
+ setTimeout(()=>{b.textContent=old},1400)});
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+write(saved&&typeof saved==="object"?saved:EX);
+if(saved&&saved.deck!==EX.deck)$("exline").hidden=true;
+run();
+window.ada4857={design,term,nearest,vals,num,ohm,bwUp,fLow};
+}
+</script>
+<!-- claude.ai artifact helper: restores typed values after a page update there. Does nothing anywhere else. -->
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
