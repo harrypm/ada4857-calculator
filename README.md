@@ -12,6 +12,8 @@ You measure the peak-to-peak voltage (Vpp) at each RF tap while playing your wea
 - a one-line order code, a Markdown table for the wiki or your notes, and CSV rows for a spreadsheet
 - a selection matrix: hottest-tape level → R13/R23 for a CX card or MISRC
 
+To buy a board, use the page's Order an Amplifier section: the [Ko-fi store](https://ko-fi.com/s/757bc4adbd) for one or a few, or [PCBWay](https://www.pcbway.com/project/shareproject/ADA4857_Amplifyer_08b179d9.html) for 5–10.
+
 The setup process (finding power, the pot method for the knee, measuring Vpp on a scope) is in the VHS-Decode wiki's [Amplifier Setup Guide](https://github.com/oyvindln/vhs-decode/wiki/Amplifier-Setup-Guide).
 
 ## How the numbers are worked out
