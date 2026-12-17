@@ -33,7 +33,7 @@ Bandwidth figures are interpolated from the upstream gain table and cover the am
 
 ## Running it
 
-It's one HTML file with no build step and no dependencies. Open `index.html` in any browser, online or offline (offline, it falls back to a system font). Your inputs are kept in the browser's local storage.
+It's one HTML file with no build step and no dependencies. Pick a light, dark or automatic theme at the top of the page. Open `index.html` in any browser, online or offline (offline, it falls back to a system font). Your inputs are kept in the browser's local storage.
 
 Every deck is different, even two of the same model. Confirm the final values on a scope and with a test decode.
 
